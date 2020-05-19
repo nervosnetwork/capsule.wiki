@@ -112,10 +112,164 @@ fn check_owner_mode(args: &[u8]) -> Result<bool, SysError> {
 
 ### Load inputs / outputs UDT amount
 
+If the owner mode is `false`, we should continue the verification: check the total input UDT amount is greater than or equals to the total output UDT amount.
+
+We define two methods: `collect_inputs_amount` to collect total input UDT amount, and `collect_outputs_amount` to collect total output UDT amount.
+
+Since the data of SUDT is a `u128` which is 16 bytes, we use a 16 bytes buffer to load it.
+
+Notice the `Source::GroupInput` arg in the syscall, the CKB verification engine automatically group the inputs/outputs by the `lock` and `type` script, since our purpose is to summarize all SUDT inputs, we use `Source::GroupInput` instead of the `Source::Input` arg, so we only load inputs which type is SUDT. The `Source::GroupInput` and `i` denotes we load the `i` index cell from the "input group". Beware `i-th` cell of `Source::Input` may be or may not be the same cell from the `i-th` cell of `Source::GroupInput`.
+
+``` rust
+const UDT_LEN: usize = 16;
+
+fn collect_inputs_amount() -> Result<u128, SysError> {
+    // let's loop through all input cells containing current UDTs,
+    // and gather the sum of all input tokens.
+    let mut inputs_amount: u128 = 0;
+    let mut i = 0;
+
+    // u128 is 16 bytes
+    let mut buf = [0u8; UDT_LEN];
+    loop {
+        // check input's lock_hash with script args
+        let len = match syscalls::load_cell_data(&mut buf, 0, i, Source::GroupInput) {
+            Ok(len) => len,
+            Err(SysError::IndexOutOfBound) => break,
+            Err(err) => return Err(err.into()),
+        };
+
+        if len != UDT_LEN {
+            return Err(SysError::Unknown(4));
+        }
+        inputs_amount += u128::from_le_bytes(buf);
+        i += 1;
+    }
+    Ok(inputs_amount)
+}
+```
+
+The `collect_outputs_amount` function is similar, except we load data from outputs.
+
+``` rust
+fn collect_outputs_amount() -> Result<u128, SysError> {
+    // With the sum of all input UDT tokens gathered, let's now iterate through
+    // output cells to grab the sum of all output UDT tokens.
+    let mut outputs_amount: u128 = 0;
+    let mut i = 0;
+
+    // u128 is 16 bytes
+    let mut buf = [0u8; UDT_LEN];
+    loop {
+        // check input's lock_hash with script args
+        let len = match syscalls::load_cell_data(&mut buf, 0, i, Source::GroupOutput) {
+            Ok(len) => len,
+            Err(SysError::IndexOutOfBound) => break,
+            Err(err) => return Err(err),
+        };
+
+        if len != UDT_LEN {
+            return Err(SysError::Unknown(4));
+        }
+        outputs_amount += u128::from_le_bytes(buf);
+        i += 1;
+    }
+    Ok(outputs_amount)
+}
+```
+
+We update the `main` function to compare inputs / outputs token amount:
+
+``` rust
+    let inputs_amount = collect_inputs_amount()?;
+    let outputs_amount = collect_outputs_amount()?;
+
+    // return error if inputs amount < outputs amount
+    if inputs_amount < outputs_amount {
+        // return error code
+        return 5;
+    }
+
+    return 0;
+```
+
 ### Better error handling
 
+In the previous code, we reuse the `SysError` to represent errors for convenience. Now we define our own errors and return reasonable error code for each error branch.
+
+CKB verification allows an `i8` error code, `0` represents success verification, non-zero represents failure. We add `#[repr(i8)]` on our error, and start error code from `1`.
+
+For convenience, we define `From` trait on SysError.
+
+```
+// Error codes
+#[repr(i8)]
+enum Error {
+    IndexOutOfBound = 1,
+    ItemMissing,
+    LengthNotEnough,
+    Encoding, // data encoding error
+    Amount,   // amount error
+}
+
+impl From<SysError> for Error {
+    fn from(err: SysError) -> Self {
+        use SysError::*;
+        match err {
+            IndexOutOfBound => Self::IndexOutOfBound,
+            ItemMissing => Self::ItemMissing,
+            LengthNotEnough(_) => Self::LengthNotEnough,
+            Unknown(err_code) => panic!("unexpected sys error {}", err_code),
+        }
+    }
+}
+```
+
+Now we replace all `SysError` with `Error`.
+
+For convenience, we define `check` function to return a result, and return error code in the `main` function, the new `check` function and `main` function as below:
+
+``` rust
+fn check() -> Result<(), Error> {
+    // load current script
+    // check verification branch is owner mode or normal mode
+    let script = {
+        let mut buf = [0u8; BUF_LEN];
+        let len = syscalls::load_script(&mut buf, 0)?;
+        Script::new_unchecked(buf[..len].to_vec().into())
+    };
+
+    // unpack the Script#args field
+    let args: Vec<u8> = script.args().unpack();
+
+    // return success if owner mode is true
+    if check_owner_mode(&args)? {
+        return Ok(());
+    }
+
+    let inputs_amount = collect_inputs_amount()?;
+    let outputs_amount = collect_outputs_amount()?;
+
+    if inputs_amount < outputs_amount {
+        return Err(Error::Amount);
+    }
+
+    Ok(())
+}
+
+#[no_mangle]
+fn main() -> i8 {
+    match check() {
+        Ok(_) => 0,
+        Err(err) => err as i8,
+    }
+}
+```
+
+In the next series, we will learn how to test and deploy our contract.
 
 ## References
 
-* [C version SUDT](https://github.com/nervosnetwork/ckb-miscellaneous-scripts/blob/master/c/simple_udt.c)
+* [Full code of my-sudt](https://github.com/jjyr/my-sudt)
 * [Rust libraries](https://github.com/nervosnetwork/capsule/wiki/Rust-libraries)
+* [C version SUDT](https://github.com/nervosnetwork/ckb-miscellaneous-scripts/blob/master/c/simple_udt.c)
