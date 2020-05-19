@@ -2,16 +2,16 @@
 
 ## Simple UDT
 
-We use Simple UDT as an example, to show how to write a contract in Rust.
+We use Simple UDT as an example to show how to write a contract in Rust.
 
-UDT(user-defined token) can be implemented in several ways in CKB; SUDT is a simple way to implement it.
+UDT(user-defined token) can be implemented in several ways; SUDT is a simple way to implement it.
 
 SUDT stores a 128-bit unsigned integer in a cell to represents the amount of a token.
 
-SUDT perform 2 branches verification:
+SUDT perform two branches verification:
 
-1. If one of the transaction input has a lock script matching the UDT script argument, the UDT script will be in owner mode. In owner mode no checks are performed, the owner can perform any operations such as issuing more UDTs or burning UDTs. By ensuring at least one transaction input has a matching lock script, the ownership of UDT can be ensured.
-2. Otherwise, the UDT script will be in normal mode, where it ensures the sum of all input tokens is not smaller than the sum of all output tokens. Notice one caveat of this UDT script is that only one UDT can be issued for each unique lock script. A more sophisticated UDT script might include other arguments(such as the hash of the first input) as a unique identifier, however for the sake of simplicity, we are happy with this limitation.
+1. If one of the transaction input has a lock script matching the UDT script argument, the UDT script will be in **owner mode**. In owner mode no checks are performed, the owner can perform any operations such as issuing more UDTs or burning UDTs. By ensuring at least one transaction input has a matching lock script, the ownership of UDT can be ensured.
+2. Otherwise, the UDT script will be in **normal mode**, where it ensures the sum of all input tokens is not smaller than the sum of all output tokens. Notice one caveat of this UDT script is that only one UDT can be issued for each unique lock script. A more sophisticated UDT script might include other arguments(such as the hash of the first input) as a unique identifier, however for the sake of simplicity, we are happy with this limitation.
 
 ## Libraries used in contract
 
@@ -30,9 +30,13 @@ ckb-types = { package = "ckb-standalone-types", version = "0.0.1-pre.1" }
 
 ### Load script
 
-At the beginning of the contract, we need to check the owner mode, if the owner mode is true we simply return `0`, which represents the verification is succeeded.
+At the beginning of the contract, we need to check the owner mode; if the owner mode is enabled, we simply return `0`, which represents the verification is succeeded.
 
-Notice since we are using no-std Rust, we can't directly use the `std` crate. In the contract, we import the `Vec` struct from the [alloc](https://doc.rust-lang.org/stable/alloc/index.html) crate, which contains heap related structs.
+In the code below, we load the current script(SUDT) and unpack the args field.
+
+Notice since we are using no-std Rust, we can't directly use the `std` crate in the code. Instead, we import the `Vec` struct from the [alloc](https://doc.rust-lang.org/stable/alloc/index.html) crate, which contains heap related structs.
+
+The `buf` should be large enough to cover the `Script` data, we use `1024` bytes buffer.
 
 ``` rust
 use alloc::vec::Vec;
@@ -70,12 +74,11 @@ fn main() -> i8 {
 
 Now we define the `check_owner_mode` function, the function tells us currently is owner mode or normal mode.
 
-We load every input's lock hash to compared with the script's args. If we find an input's lock hash corresponds to the args, we are in owner mode; otherwise, we finally got an `IndexOutOfBound` error which means we are in normal mode.
+We load every input's lock hash and compare to the script's args. If we find an input's lock hash corresponds to the script's args, we are in owner mode; otherwise, we finally got an `IndexOutOfBound` error(means we iterated all the inputs) which means we are in normal mode.
 
-The `Source::Input` arg and `i` denote we load `input` from index `i`. The `CellField::LockHash` arg denote we 
- only load the field `LockHash` into the `buf`.
+The `Source::Input` arg and `i` denote we load `input` from `i-th` inputs. The `CellField::LockHash` arg denotes we only load the `LockHash` field to the `buf`.
 
-We also check the `len` returned by syscall, it's a good practice to always check the loaded length.
+We also check the `len` returned by syscall, it's a good practice always to check the loaded length.
 
 ``` rust
 fn check_owner_mode(args: &[u8]) -> Result<bool, SysError> {
@@ -116,9 +119,11 @@ If the owner mode is `false`, we should continue the verification: check the tot
 
 We define two methods: `collect_inputs_amount` to collect total input UDT amount, and `collect_outputs_amount` to collect total output UDT amount.
 
-Since the data of SUDT is a `u128` which is 16 bytes, we use a 16 bytes buffer to load it.
+Since the data of SUDT is a `u128`, which is 16 bytes, we use a 16 bytes buffer.
 
-Notice the `Source::GroupInput` arg in the syscall, the CKB verification engine automatically group the inputs/outputs by the `lock` and `type` script, since our purpose is to summarize all SUDT inputs, we use `Source::GroupInput` instead of the `Source::Input` arg, so we only load inputs which type is SUDT. The `Source::GroupInput` and `i` denotes we load the `i` index cell from the "input group". Beware `i-th` cell of `Source::Input` may be or may not be the same cell from the `i-th` cell of `Source::GroupInput`.
+Notice the `Source::GroupInput` arg in the syscall, the CKB verification engine automatically group the inputs/outputs by the `lock` and `type` script. Since our purpose is to summarize all SUDT inputs, we only care about the inputs which type is the current script(SUDT), so we use `Source::GroupInput` instead of the `Source::Input` arg.
+
+The `Source::GroupInput` and `i` denote we load the `i-th` input from the "input group". Beware `i-th` input of `Source::Input`(all inputs) may be or may not be the same cell of the `i-th` input of `Source::GroupInput` (inputs which lock/type is the current script).
 
 ``` rust
 const UDT_LEN: usize = 16;
