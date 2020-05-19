@@ -206,7 +206,7 @@ CKB verification allows an `i8` error code, `0` represents success verification,
 
 For convenience, we define `From` trait on SysError.
 
-```
+``` rust
 // Error codes
 #[repr(i8)]
 enum Error {
