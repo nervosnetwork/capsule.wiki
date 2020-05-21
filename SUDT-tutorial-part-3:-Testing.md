@@ -1,5 +1,3 @@
-# SUDT tutorial part 3: Testing
-
 In this tutorial, we use the `ckb-testtool` crate to build transactions and context for our testing.
 
 ## Run default tests
@@ -278,3 +276,8 @@ fn test_create_sudt_with_owner_mode() {
 Full code is at [my-sudt tests](https://github.com/jjyr/my-sudt/blob/master/tests/src/tests.rs)
 
 Save the code, run `capsule test`, we should see all 4 tests passed.
+
+--------
+
+* next [part 4: Deployment
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-4:-Deployment)
