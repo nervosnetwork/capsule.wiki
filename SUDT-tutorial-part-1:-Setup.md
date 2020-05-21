@@ -1,13 +1,14 @@
-# SUDT tutorial - part 1
-
 In this series tutorial, we write a simple UDT contract. We will learn how to use **capsule** to generate our project, how to build, test our contracts, and how to deploy our contracts to the CKB.
 
 The tutorial has 4 parts:
 
-1. Setup environment & Learn project layout
-2. Write SUDT contract
-3. Testing SUDT contract
-4. Deploy SUDT contract to CKB
+1. [part 1: Setup
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-1:-Setup)
+2. [part 2: SUDT contract](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-2:-SUDT-contract)
+3. [part 3: Testing
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-3:-Testing)
+4. [part 4: Deployment
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-4:-Deployment)
 
 ## Setup environment
 
