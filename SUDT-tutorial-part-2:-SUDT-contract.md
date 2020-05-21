@@ -1,11 +1,3 @@
-1. [part 1: Setup
-](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-1:-Setup)
-2. [part 2: SUDT contract](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-2:-SUDT-contract)
-3. [part 3: Testing
-](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-3:-Testing)
-4. [part 4: Deployment
-](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-4:-Deployment)
-
 ## Simple UDT
 
 We use Simple UDT as an example to show how to write a contract in Rust.
@@ -290,3 +282,9 @@ In the next series, we will learn how to test and deploy our contract.
 * [Full code of my-sudt](https://github.com/jjyr/my-sudt)
 * [Rust libraries](https://github.com/nervosnetwork/capsule/wiki/Rust-libraries)
 * [C version SUDT](https://github.com/nervosnetwork/ckb-miscellaneous-scripts/blob/master/c/simple_udt.c)
+
+----------
+
+* next [part 3: Testing
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-3:-Testing)
+
