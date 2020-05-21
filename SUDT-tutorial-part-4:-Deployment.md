@@ -1,5 +1,3 @@
-# SUDT tutorial part 4: Deployment
-
 ## Setup dev chain and ckb-cli
 
 Follow the guide to setup dev chain: https://docs.nervos.org/dev-guide/devchain.html
