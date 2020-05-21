@@ -271,6 +271,12 @@ fn main() -> i8 {
 }
 ```
 
+### Build
+
+Run `capsule build` under the project directory to build the contract.
+
+If no error occurred, then we can find the contract binary at `my-usdt/build/debug/my-sudt`.
+
 In the next series, we will learn how to test and deploy our contract.
 
 ## References
