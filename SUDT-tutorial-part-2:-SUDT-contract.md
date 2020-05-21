@@ -1,4 +1,10 @@
-# SUDT tutorial part 2: SUDT contract
+1. [part 1: Setup
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-1:-Setup)
+2. [part 2: SUDT contract](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-2:-SUDT-contract)
+3. [part 3: Testing
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-3:-Testing)
+4. [part 4: Deployment
+](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-4:-Deployment)
 
 ## Simple UDT
 
