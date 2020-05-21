@@ -128,4 +128,8 @@ ls build
 my-sudt
 ```
 
-In the next tutorial we will learn how to write SUDT contract
+In the next tutorial, we will learn how to write SUDT contract
+
+-----------
+
+* next [part 2: SUDT contract](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-2:-SUDT-contract)
