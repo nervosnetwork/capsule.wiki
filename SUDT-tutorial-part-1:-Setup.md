@@ -22,7 +22,7 @@ You should be able to start a dev chain and send transactions.
 
 Make sure you have `cargo`, `docker` on your system.
 
-Install capsule
+Install capsule `v0.0.1-pre.2`
 
 ``` sh
 cargo install capsule --git https://github.com/nervosnetwork/capsule.git --tag v0.0.1-pre.2
@@ -103,7 +103,7 @@ fn main() -> i8 {
 Let's build the contract:
 
 ``` sh
-# cd into project directory
+# cd into the project directory
 cd my-sudt
 # build contracts
 capsule build
@@ -120,10 +120,10 @@ Building contract my-sudt
 Done
 ```
 
-After successfully build, we can find contract binary in the `build` directory:
+We can find contract binary in the `build/debug` directory:
 
 ``` sh
-ls build
+ls build/dev
 # =>
 my-sudt
 ```
@@ -132,4 +132,4 @@ In the next tutorial, we will learn how to write SUDT contract
 
 -----------
 
-* next [part 2: SUDT contract](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-2:-SUDT-contract)
+> next [part 2: SUDT contract](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-2:-SUDT-contract)
