@@ -8,7 +8,7 @@ SUDT stores a 128-bit unsigned integer in a cell to represents the amount of a t
 
 SUDT perform two branches verification:
 
-1. If one of the transaction input has a lock script matching the UDT script argument, the UDT script will be in **owner mode**. In owner mode no checks are performed, the owner can perform any operations such as issuing more UDTs or burning UDTs. By ensuring at least one transaction input has a matching lock script, the ownership of UDT can be ensured.
+1. If one of the transaction input has a lock script matching the UDT script argument, the UDT script will be in **owner mode**. In owner mode, no checks are performed, the owner can perform any operations such as issuing more UDTs or burning UDTs. By ensuring at least one transaction input has a matching lock script, the ownership of UDT can be ensured.
 2. Otherwise, the UDT script will be in **normal mode**, where it ensures the sum of all input tokens is not smaller than the sum of all output tokens. Notice one caveat of this UDT script is that only one UDT can be issued for each unique lock script. A more sophisticated UDT script might include other arguments(such as the hash of the first input) as a unique identifier, however for the sake of simplicity, we are happy with this limitation.
 
 ## Libraries used in contract
@@ -18,23 +18,25 @@ Open `contracts/my-sudt/Cargo.toml`, we have already two dependencies:
 ``` toml
 [dependencies]
 ckb-std = "0.2.1"
-ckb-types = { package = "ckb-standalone-types", version = "0.0.1-pre.1" }
+ckb-types = { package = "ckb-standalone-types", version = "0.0.1-pre.1", default-features = false }
 ```
 
 * `ckb-std` is a crate used to handling CKB syscalls.
 * `ckb-standalone-types` is a crate that provides the definition of CKB structures.
 
+We can only use crates which supports `no-std` in contracts.
+
 ## Contract code
 
 ### Load script
 
-At the beginning of the contract, we need to check the owner mode; if the owner mode is enabled, we simply return `0`, which represents the verification is succeeded.
+At the beginning of the contract, we need to check the status of owner mode; if the owner mode is enabled, we simply skip the verification and return `0`, which represents the verification is succeeded.
 
 In the code below, we load the current script(SUDT) and unpack the args field.
 
-Notice since we are using no-std Rust, we can't directly use the `std` crate in the code. Instead, we import the `Vec` struct from the [alloc](https://doc.rust-lang.org/stable/alloc/index.html) crate, which contains heap related structs.
+Notice since we are using no-std Rust, we can't directly use the `std` crate in the code. Instead, we import the `Vec` struct from the [alloc](https://doc.rust-lang.org/stable/alloc/index.html) crate, which is a rust builtin crate contains heap related structs.
 
-The `buf` should be large enough to cover the `Script` data, we use `1024` bytes buffer.
+The `buf` should be large enough to cover the `Script` data; we use `1024` bytes buffer.
 
 ``` rust
 use alloc::vec::Vec;
@@ -70,13 +72,13 @@ fn main() -> i8 {
 
 ### Check inputs
 
-Now we define the `check_owner_mode` function, the function tells us currently is owner mode or normal mode.
+Now we define the `check_owner_mode` function, the function check the owner mode status.
 
-We load every input's lock hash and compare to the script's args. If we find an input's lock hash corresponds to the script's args, we are in owner mode; otherwise, we finally got an `IndexOutOfBound` error(means we iterated all the inputs) which means we are in normal mode.
+We load every input's lock hash and compare it to the script's args. If we find an input's lock hash corresponds to the script's args, we are in owner mode; otherwise, we iterate all the inputs and finally got an `IndexOutOfBound` error which means we are in normal mode.
 
-The `Source::Input` arg and `i` denote we load `input` from `i-th` inputs. The `CellField::LockHash` arg denotes we only load the `LockHash` field to the `buf`.
+The `Source::Input` and `i` args denote we load `input` from `i-th` inputs. The `CellField::LockHash` arg denotes we only load the `LockHash` field to the `buf`.
 
-We also check the `len` returned by syscall, it's a good practice always to check the loaded length.
+We also check the `len` returned by syscall; it's a good practice always to check the loaded length.
 
 ``` rust
 fn check_owner_mode(args: &[u8]) -> Result<bool, SysError> {
@@ -121,7 +123,7 @@ Since the data of SUDT is a `u128`, which is 16 bytes, we use a 16 bytes buffer.
 
 Notice the `Source::GroupInput` arg in the syscall, the CKB verification engine automatically group the inputs/outputs by the `lock` and `type` script. Since our purpose is to summarize all SUDT inputs, we only care about the inputs which type is the current script(SUDT), so we use `Source::GroupInput` instead of the `Source::Input` arg.
 
-The `Source::GroupInput` and `i` denote we load the `i-th` input from the "input group". Beware `i-th` input of `Source::Input`(all inputs) may be or may not be the same cell of the `i-th` input of `Source::GroupInput` (inputs which lock/type is the current script).
+The `Source::GroupInput` and `i` args denote we load the `i-th` input from the "input group". Beware `i-th` input of `Source::Input`(index of all inputs) may be or may not be the same cell of the `i-th` input of `Source::GroupInput` (index of inputs which lock/type is the current script).
 
 ``` rust
 const UDT_LEN: usize = 16;
@@ -181,7 +183,7 @@ fn collect_outputs_amount() -> Result<u128, SysError> {
 }
 ```
 
-We update the `main` function to compare inputs / outputs token amount:
+We update the `main` function to check inputs / outputs UDT amount:
 
 ``` rust
     let inputs_amount = collect_inputs_amount()?;
@@ -230,7 +232,7 @@ impl From<SysError> for Error {
 
 Now we replace all `SysError` with `Error`.
 
-For convenience, we define `check` function to return a result, and return error code in the `main` function, the new `check` function and `main` function as below:
+For convenience, we define `check` function to return a result so we can use `?` operation, and convert errors to error code in the `main` function, the new `check` function and `main` functions defined as below:
 
 ``` rust
 fn check() -> Result<(), Error> {
@@ -285,6 +287,5 @@ In the next series, we will learn how to test and deploy our contract.
 
 ----------
 
-* next [part 3: Testing
+> next [part 3: Testing
 ](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-3:-Testing)
-
