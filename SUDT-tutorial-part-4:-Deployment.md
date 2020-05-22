@@ -2,25 +2,28 @@
 
 Follow the guide to setup dev chain: https://docs.nervos.org/dev-guide/devchain.html
 
-Before start, you should make sure you have a dev chain and can send transactions with ckb-cli.
+Before start, you should make sure:
+
+* you have a local dev chain.
+* you can send transactions with ckb-cli to the local dev chain.
 
 ## Deployment configuration
 
 Open the `deployment.toml` file:
 
-The `cells` section describes cells to be deployed.
+The `cells` section describes which cells to be deployed.
 
-* `name` field - reference name used in the deployment.
+* `name` field - reference name used in the deployment configuration.
 * `enable_type_id` - set to `true` to create a `type_id` for cell.
 * `location` - contract binary path.
 
-The `dep_groups` section describes dep_groups to be deployed. Dep groups are composited by cells; Dep group is used to simplify `cell_dep` references, refer to a dep group equals to refer to all cells in the dep group. 
+The `dep_groups` section describes which dep_groups to be created. Dep groups are composited by cells; Dep group is used to simplify `cell_dep` references, refer to a dep group equals to refer to all cells in the dep group. 
 
 In this tutorial, we do not need `dep_groups`.
 
-`lock` section describes the `lock` field of the deployed cells.
+`lock` section describes the `lock` field of the new deployed cells.
 
-We recommend you set `lock` to the deployer's address in the dev chain or in the testnet, it easy the updating of the contract.
+We recommend you set `lock` to the deployer's address(an address that you can unlock) in the dev chain and in the testnet, it easy the updating of the contract.
 
 We uncomment the configuration file and replace the cell name and location with `my-usdt`.
 
@@ -46,7 +49,7 @@ args = "0x0000000000000000000000000000000000000000"
 hash_type = "type"
 ```
 
-Build the release version contract, release version contract contains no debug symbols, we can get a smaller binary.
+Build the release version contract, release version contract contains no debug symbols, which makes the binary smaller.
 
 `capsule build --release`
 
@@ -85,17 +88,17 @@ send cell_tx 8b496cb19018c475cdc4605ee9cef83cbfe578dce4f81f3367395906eba52c29
 Deployment complete
 ```
 
-Now the contract is deployed on-chain, you can reference this contract by using `tx_hash: 0xaa3d472025e6afefdf3f65c5f9beefd206b4283b30551baef83cbb4762e6d397 index: 0` as `out_point`(your `tx_hash` should be different).
+Now the contract is deployed on-chain, you can refer to this contract by using `tx_hash: 0xaa3d472025e6afefdf3f65c5f9beefd206b4283b30551baef83cbb4762e6d397 index: 0` as `out_point`(your `tx_hash` should be another value).
 
 ## Migration
 
-If we change the code of the contract and want to deploy again, we can simply run:
+If we change the code of the contract and want to deploy again, we can simply run the command again:
 
 `capsule deploy --address ckt1qyq075y5ctzlgahu8pgsqxrqnglajgwa9zksmqdupd`
 
-The default option will automatically migration our contract: which means destroy the old contract cells and create new cells.
+The default option will automatically migrate our contract: which means destroy the old contract cells and create new cells.
 
-We can see the `new_occupied_capacity` is `0` because of the `capacity` is covered by the old contract cells. We still need to spend the transaction fee to perform the deployment.
+We can see the `new_occupied_capacity` is `0` because of the `capacity` is already covered by the old contract cells. We still need to pay the transaction fee to perform the deployment.
 
 ```
 Deployment plan:
@@ -115,3 +118,5 @@ recipe:
   dep_groups: []
 Confirm deployment? (Yes/No)
 ```
+
+Now, you have learned how to write, test, and deploy contracts, good luck on your journey.
