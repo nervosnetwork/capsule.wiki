@@ -2,11 +2,11 @@ In this tutorial, we use the `ckb-testtool` crate to build transactions and cont
 
 ## Run default tests
 
-`capsule` will automatically generate some testing code; let's try to build and run the tests.
+`capsule` generates a default testing code.
 
 Run `capsule build` to build the contract, then run `capsule test` to run tests.
 
-We'll see the following errors.
+We'll see errors output:
 
 ``` bash
 failures:
@@ -24,7 +24,7 @@ failures:
 
 Check the contract code; the error number `4` is `Error::Encoding`, our contract raises this error when cell data is not a `u128`.
 
-Open the generated test file `tests/src/tests.rs`, let's find out why the generated test failed.
+Open the generated test file `tests/src/tests.rs`, let's find out why the test failed.
 
 Firstly, the code initializes a `Context`, `Context` is a structure to simulate the chain environment. We use `Context` to deploy exists cells and mock block headers.
 
@@ -37,11 +37,11 @@ Firstly, the code initializes a `Context`, `Context` is a structure to simulate 
     let contract_out_point = context.deploy_contract(contract_bin);
 ```
 
-Then the test calls `build_script` with the contract's `out_point`, this function will return a `Script` which use our contract as it's code.
+Then the test calls `build_script` with the contract's `out_point` arg, this function returns a `Script` which uses our contract as the code.
 
 Notice, the default generated test assumes the contract is a lock_script, but in our case, `my-sudt` is a type_script. We'll fix it later.
 
-Then, the `create_cell` function creates a exists cell in the context, which uses our contract as the `lock` field.
+Then, the `create_cell` function creates a exists cell in the context, which uses our contract as the `lock_script`.
 
 ``` rust
  // prepare scripts
@@ -61,11 +61,11 @@ Then, the `create_cell` function creates a exists cell in the context, which use
         .build();
 ```
 
-The following code builds two outputs. And finally, build a transaction struct.
+The following code builds two outputs cells, and finally, build a transaction struct.
 
 Note the transaction's `outputs_data` must have the same length with the `outputs`, even the data is empty.
 
-The transaction's `cell_deps` field is necessary, which must contain all the scripts we referenced, in this case, we only reference to `my-sudt`. The `complete_tx` function will try to complete the `cell_deps`, which we missed; we already complete the field manually.
+The transaction's `cell_deps` field is necessary, which must contain all the scripts we referenced, in this case, we only refer to `my-sudt`; The `complete_tx` function does the same thing: to complete the `cell_deps`, we already manually complete the field so this line is not necessary.
 
 ``` rust
 let outputs = vec![
@@ -91,7 +91,7 @@ let outputs = vec![
     let tx = context.complete_tx(tx);
 ```
 
-The last part is verify the transaction:
+The last part is to verify the transaction:
 
 ``` rust
 // run
@@ -106,7 +106,7 @@ The default tests create mocked cells, then unlock it to test the behavior of th
 
 In our tests, we create mocked SUDT cells then spend them to check the SUDT verification.
 
-`my-sudt` contract is a `type_script`. So we need a `lock_script` for mocked cells; we use `always success` contract, which just returns `0`.
+`my-sudt` contract is a `type_script`. So we need another contract as `lock_script` for mocked cells; we use `always success` contract, which just returns `0`.
 
 `always success` is builtin in the `ckb-testtool`.
 
@@ -119,10 +119,10 @@ use ckb_testtool::{builtin::ALWAYS_SUCCESS, context::Context};
 
 Before writing the code, let's consider test cases.
 
-1. verify succeed when inputs token equals to outputs token.
-2. verify succeed when inputs token is greater than outputs token.
-3. verify failed when inputs token is less than outputs token.
-4. verify succeed when inputs token is less than outputs token, and `owner mode` is activated.
+1. return succeeded when inputs token equals to outputs token.
+2. return succeeded when inputs token is greater than outputs token.
+3. return failed when inputs token is less than outputs token.
+4. return succeeded when inputs token is less than outputs token, and `owner mode` is activated.
 
 Those 4 test cases cover the base usage of SUDT.
 
@@ -130,9 +130,9 @@ We define a function `build_test_context` to help us to build transactions.
 
 `build_test_context` takes three args, the first two `inputs_token` and `outputs_token`, which is vectors of `u128`, this function generates SUDT inputs cells and outputs cells according to the two args. The third arg `is_owner_mode` denotes the current transaction is in SUDT owner mode or normal mode.
 
-In the function, we firstly deploy SUDT and `always-success` contracts.
+Firstly, we deploy the SUDT and `always-success` contracts.
 
-Notice, if `is_owner_mode` is true, we set `lock_script`'s `lock_hash` as `owner script hash`; otherwise we set `[0u8; 32]` which implies we can't enter owner mode.
+Notice, if `is_owner_mode` is true, we set `lock_script`'s `lock_hash` as `owner script hash`; otherwise, we set `[0u8; 32]` which implies we can't enter owner mode.
 
 ``` rust
 fn build_test_context(
@@ -273,11 +273,11 @@ fn test_create_sudt_with_owner_mode() {
 }
 ```
 
-Full code is at [my-sudt tests](https://github.com/jjyr/my-sudt/blob/master/tests/src/tests.rs)
+Full code is available at [my-sudt tests](https://github.com/jjyr/my-sudt/blob/master/tests/src/tests.rs)
 
-Save the code, run `capsule test`, we should see all 4 tests passed.
+Save the code, run `capsule test`; we should see all four tests passed.
 
 --------
 
-* next [part 4: Deployment
+> next [part 4: Deployment
 ](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-4:-Deployment)
