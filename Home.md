@@ -1,3 +1,6 @@
-Welcome to the capsule wiki!
+Welcome to the Capsule Wiki!
 
-* [Capsule tutorial](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-1:-Setup)
+> Capsule is still under active development and considered to be a work in progress.
+
+- [Installing](https://github.com/nervosnetwork/capsule/wiki/Installing)
+- [Capsule Tutorial](https://github.com/nervosnetwork/capsule/wiki/SUDT-tutorial-part-1:-Setup)
