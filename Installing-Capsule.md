@@ -73,4 +73,4 @@ Install the above dependencies:
 
 Execute the following to install Capsule for the current non-priviledged user.
 
-`cargo install capsule --git https://github.com/nervosnetwork/capsule.git --tag v0.1.0`
+`cargo install capsule --git https://github.com/nervosnetwork/capsule.git --tag v0.1.1`
