@@ -4,7 +4,7 @@ Capsule is provided as a pre-built binary for installation in popular operating 
 
 - Linux
 - MacOS
-- Windows (Requires Windows Subsystem Linux (WSL))
+- Windows (Requires Windows Subsystem Linux (WSL2))
 
 ## Prerequisites
 
