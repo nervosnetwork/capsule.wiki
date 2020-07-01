@@ -12,7 +12,18 @@ The tutorial has 4 parts:
 
 ## Setup environment
 
-### Setup dev chain and ckb-cli
+### prerequisites
+
+The following must be installed and available to use Capsule.
+
+* Docker - Capsule uses docker to build contracts and run tests. https://docs.docker.com/get-docker/
+* ckb-cli (optional) - Capsule requires ckb-cli to enable the smart contract deployment feature. https://github.com/nervosnetwork/ckb-cli/releases
+
+Note: Docker and ckb-cli must be accessible in the PATH in order for them to be used by Capsule.
+
+Note: The current user must have permission to manage Docker instances. [How to manage Docker as a non-root user](https://docs.docker.com/engine/install/linux-postinstall/).
+
+### Setup dev chain
 
 Follow the guide to setup dev chain: https://docs.nervos.org/dev-guide/devchain.html
 
@@ -20,12 +31,14 @@ You should be able to start a dev chain and send transactions.
 
 ### Install capsule
 
-Make sure you have `cargo`, `docker` on your system.
+Install the capsule `v0.1.1`
 
-Install capsule `v0.0.1-pre.2`
+[Download v0.1.1 binary](https://github.com/nervosnetwork/capsule/releases/tag/v0.1.1)
+
+Or install from source:
 
 ``` sh
-cargo install capsule --git https://github.com/nervosnetwork/capsule.git --tag v0.0.1-pre.2
+cargo install capsule --git https://github.com/nervosnetwork/capsule.git --tag v0.1.1
 ```
 
 Check environment
@@ -77,7 +90,7 @@ ls my-sudt/contracts/my-sudt
 Cargo.toml  src
 ```
 
-Our default contract `my-sudt/contracts/my-sudt` is a normal cargo project.
+Our default contract `my-sudt/contracts/my-sudt` is a regular cargo project.
 
 Open `my-sudt/contracts/my-sudt/src/main.rs` to check the generated code.
 
@@ -88,17 +101,76 @@ Open `my-sudt/contracts/my-sudt/src/main.rs` to check the generated code.
 #![feature(alloc_error_handler)]
 #![feature(panic_info_message)]
 
-use ckb_std::{entry, default_alloc};
+// Import from `core` instead of from `std` since we are in no-std mode
+use core::result::Result;
 
-entry!(main);
+// Import heap related library from `alloc`
+// https://doc.rust-lang.org/alloc/index.html
+use alloc::{vec, vec::Vec};
+
+// Import CKB syscalls and structures
+// https://nervosnetwork.github.io/ckb-std/riscv64imac-unknown-none-elf/doc/ckb_std/index.html
+use ckb_std::{
+    entry,
+    default_alloc,
+    debug,
+    high_level::{load_script, load_tx_hash},
+    error::SysError,
+    ckb_types::{bytes::Bytes, prelude::*},
+};
+
+entry!(entry);
 default_alloc!();
 
-#[no_mangle]
-fn main() -> i8 {
-    // this contract always return true
-    0
+/// Program entry
+fn entry() -> i8 {
+    // Call main function and return error code
+    match main() {
+        Ok(_) => 0,
+        Err(err) => err as i8,
+    }
+}
+
+/// Error
+#[repr(i8)]
+enum Error {
+    IndexOutOfBound = 1,
+    ItemMissing,
+    LengthNotEnough,
+    Encoding,
+    // Add customized errors here...
+}
+
+impl From<SysError> for Error {
+    fn from(err: SysError) -> Self {
+        use SysError::*;
+        match err {
+            IndexOutOfBound => Self::IndexOutOfBound,
+            ItemMissing => Self::ItemMissing,
+            LengthNotEnough(_) => Self::LengthNotEnough,
+            Encoding => Self::Encoding,
+            Unknown(err_code) => panic!("unexpected sys error {}", err_code),
+        }
+    }
+}
+
+fn main() -> Result<(), Error> {
+    // remove below examples and write your code here
+
+    let script = load_script()?;
+    let args: Bytes = script.args().unpack();
+    debug!("script args is {:?}", args);
+
+    let tx_hash = load_tx_hash()?;
+    debug!("tx hash is {:?}", tx_hash);
+
+    let _buf: Vec<_> = vec![0u8; 32];
+
+    Ok(())
 }
 ```
+
+The generated code demonstrates how to use the `ckb-std` crate, which provides syscall interfaces to interact with CKB environments.
 
 Let's build the contract:
 
@@ -110,17 +182,19 @@ capsule build
 # =>
 Building contract my-sudt
     Updating crates.io index
- Downloading crates ...
-  Downloaded buddy-alloc v0.2.0
-  Downloaded ckb-std v0.1.6
-   Compiling buddy-alloc v0.2.0
-   Compiling ckb-std v0.1.6
-   Compiling my-sudt v0.1.0 (/code)
-    Finished release [optimized] target(s) in 9.86s
+   Compiling cc v1.0.56
+   Compiling cfg-if v0.1.10
+   Compiling buddy-alloc v0.3.0
+   Compiling molecule v0.6.0
+   Compiling ckb-allocator v0.1.1
+   Compiling ckb-standalone-types v0.0.1-pre.1
+   Compiling ckb-std v0.4.1
+   Compiling my-sudt v0.1.0 (/code/contracts/my-sudt)
+    Finished dev [unoptimized + debuginfo] target(s) in 8.73s
 Done
 ```
 
-We can find contract binary in the `build/debug` directory:
+If no error occurred, we should find contract binary in the `build/debug` directory:
 
 ``` sh
 ls build/dev
