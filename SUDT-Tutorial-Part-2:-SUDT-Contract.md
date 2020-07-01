@@ -13,16 +13,15 @@ SUDT perform two branches verification:
 
 ## Libraries used in contract
 
-Open `contracts/my-sudt/Cargo.toml`, we have already two dependencies:
+Open `contracts/my-sudt/Cargo.toml`, we already have a dependency:
 
 ``` toml
 [dependencies]
-ckb-std = "0.2.1"
-ckb-types = { package = "ckb-standalone-types", version = "0.0.1-pre.1", default-features = false }
+ckb-std = "0.4.1"
 ```
 
-* `ckb-std` is a crate used to handling CKB syscalls.
-* `ckb-standalone-types` is a crate that provides the definition of CKB structures.
+* `ckb-std` crate provides a set of fundamental interfaces to interact with CKB.
+* `ckb-standalone-types` crate which re-exported as the `ckb_std::ckb_types` provides the definition of CKB structures.
 
 We can only use crates which supports `no-std` in contracts.
 
@@ -32,123 +31,105 @@ We can only use crates which supports `no-std` in contracts.
 
 At the beginning of the contract, we need to check the status of owner mode; if the owner mode is enabled, we simply skip the verification and return `0`, which represents the verification is succeeded.
 
-In the code below, we load the current script(SUDT) and unpack the args field.
+To achieve this, we need to load args of the current script, which the generated code already did for us. So we just remove the unused lines from the `main` function.
 
-Notice since we are using no-std Rust, we can't directly use the `std` crate in the code. Instead, we import the `Vec` struct from the [alloc](https://doc.rust-lang.org/stable/alloc/index.html) crate, which is a rust builtin crate contains heap related structs.
+In the code below, we load the current script(SUDT)'s args field, and invoke `check_owner_mode` which we have not defined yet.
 
-The `buf` should be large enough to cover the `Script` data; we use `1024` bytes buffer.
+Notice since we are using no-std Rust, we can't directly use the `std` in the code. Instead, we need to import the `Vec` struct from the [alloc](https://doc.rust-lang.org/stable/alloc/index.html) crate, which is a rust builtin crate contains heap related structs.
 
 ``` rust
-use alloc::vec::Vec;
-use ckb_std::{
-    ckb_constants::{CellField, Source, SysError},
-    default_alloc, entry, syscalls,
-};
-use ckb_types::{packed::Script, prelude::*};
-
-const BUF_LEN: usize = 1024
-
-fn main() -> i8 {
+fn main() -> Result<(), Error> {
     // load current script
     // check verification branch is owner mode or normal mode
-    let script = {
-        let mut buf = [0u8; BUF_LEN];
-        let len = syscalls::load_script(&mut buf, 0).unwrap();
-        Script::new_unchecked(buf[..len].to_vec().into())
-    };
+    let script = load_script()?;
+    let args: Bytes = script.args().unpack();
 
     // unpack the Script#args field
     let args: Vec<u8> = script.args().unpack();
 
     // return success if owner mode is true
-    if check_owner_mode(&args).unwrap() {
-        return 0;
+    if check_owner_mode(&args)? {
+        return Ok(());
     }
 
     // more verifications ...
-    return 0;
+    return Ok(());
 }
 ```
 
 ### Check inputs
 
-Now we define the `check_owner_mode` function, the function check the owner mode status.
+Now let's implement the `check_owner_mode` function; the function checks the owner mode status.
 
-We load every input's lock hash and compare it to the script's args. If we find an input's lock hash corresponds to the script's args, we are in owner mode; otherwise, we iterate all the inputs and finally got an `IndexOutOfBound` error which means we are in normal mode.
+We need to load every input's lock hash and compare it to the script's args. If we find an input's lock hash corresponds to the script's args, we are in owner mode; otherwise, we iterate all the inputs and finally got an `IndexOutOfBound` error, which means we are in normal mode.
 
-The `Source::Input` and `i` args denote we load `input` from `i-th` inputs. The `CellField::LockHash` arg denotes we only load the `LockHash` field to the `buf`.
+We use [load_cell_lock_hash](https://nervosnetwork.github.io/ckb-std/riscv64imac-unknown-none-elf/doc/ckb_std/high_level/fn.load_cell_lock_hash.html) to load cell's lock hash from CKB. The `Source::Input` and `i` args denote we load `input` from `i-th` inputs.
 
-We also check the `len` returned by syscall; it's a good practice always to check the loaded length.
+The error `SysError::IndexOutOfBound` represents that we request an index that does not exist, which means we cannot find a matched input cell, so we return `Ok(false)`.
 
 ``` rust
-fn check_owner_mode(args: &[u8]) -> Result<bool, SysError> {
-    // With owner lock script extracted, we will look through each input in the
-    // current transaction to see if any unlocked cell uses owner lock.
-    let mut i = 0;
-    let mut buf = [0u8; 32];
-    loop {
-        // check input's lock_hash with script args
-        let len = match syscalls::load_cell_by_field(
-            &mut buf,
-            0,
-            i,
-            Source::Input,
-            CellField::LockHash,
-        ) {
-            Ok(len) => len,
-            Err(SysError::IndexOutOfBound) => return Ok(false),
-            Err(err) => return Err(err)),
-        };
+ use ckb_std::{
+     high_level::{load_cell_lock_hash},
+     ckb_constants::Source,
+ };
 
-        // invalid length of loaded data
-        if len != buf.len() {
-            return Err(SysError::Unknown(4));
-        }
+ fn check_owner_mode(args: &Bytes) -> Result<bool, Error> {
+     // With owner lock script extracted, we will look through each input in the
+     // current transaction to see if any unlocked cell uses owner lock.
+     for i in 0.. {
+         // check input's lock_hash with script args
+         let lock_hash = match load_cell_lock_hash(
+             i,
+             Source::Input,
+         ) {
+             Ok(lock_hash) => lock_hash,
+             Err(SysError::IndexOutOfBound) => return Ok(false),
+             Err(err) => return Err(err.into()),
+         };
 
-        if args[..] == buf[..] {
-            return Ok(true);
-        }
-        i += 1;
-    }
-}
+         // invalid length of loaded data
+         if args[..] == lock_hash[..] {
+             return Ok(true);
+         }
+     }
+     Ok(false)
+ }
 ```
 
 ### Load inputs / outputs UDT amount
 
-If the owner mode is `false`, we should continue the verification: check the total input UDT amount is greater than or equals to the total output UDT amount.
+Now let's implement the following parts, if the owner mode is `false`, we should continue the verification: check the amount of input UDT is greater than or equals to the amount of output UDT.
 
-We define two methods: `collect_inputs_amount` to collect total input UDT amount, and `collect_outputs_amount` to collect total output UDT amount.
+We define two methods: `collect_inputs_amount` to collect amount of input UDT cells, and `collect_outputs_amount` to collect amount of output UDT cells.
 
 Since the data of SUDT is a `u128`, which is 16 bytes, we use a 16 bytes buffer.
 
 Notice the `Source::GroupInput` arg in the syscall, the CKB verification engine automatically group the inputs/outputs by the `lock` and `type` script. Since our purpose is to summarize all SUDT inputs, we only care about the inputs which type is the current script(SUDT), so we use `Source::GroupInput` instead of the `Source::Input` arg.
 
-The `Source::GroupInput` and `i` args denote we load the `i-th` input from the "input group". Beware `i-th` input of `Source::Input`(index of all inputs) may be or may not be the same cell of the `i-th` input of `Source::GroupInput` (index of inputs which lock/type is the current script).
+The `Source::GroupInput` and `i` args denote we load the `i-th` input from the "input group". Beware `i-th` input of `Source::Input`(index of all inputs) may not be the same cell of the `i-th` input of `Source::GroupInput` (index of inputs which lock/type is the current script).
 
 ``` rust
 const UDT_LEN: usize = 16;
 
-fn collect_inputs_amount() -> Result<u128, SysError> {
+fn collect_inputs_amount() -> Result<u128, Error> {
     // let's loop through all input cells containing current UDTs,
     // and gather the sum of all input tokens.
     let mut inputs_amount: u128 = 0;
-    let mut i = 0;
+    let mut buf = [0u8; UDT_LEN];
 
     // u128 is 16 bytes
-    let mut buf = [0u8; UDT_LEN];
-    loop {
-        // check input's lock_hash with script args
-        let len = match syscalls::load_cell_data(&mut buf, 0, i, Source::GroupInput) {
-            Ok(len) => len,
+    for i in 0.. {
+        let data = match load_cell_data(i, Source::GroupInput) {
+            Ok(data) => data,
             Err(SysError::IndexOutOfBound) => break,
             Err(err) => return Err(err.into()),
         };
 
-        if len != UDT_LEN {
-            return Err(SysError::Unknown(4));
+        if data.len() != UDT_LEN {
+            return Err(Error::Encoding);
         }
+        buf.copy_from_slice(&data);
         inputs_amount += u128::from_le_bytes(buf);
-        i += 1;
     }
     Ok(inputs_amount)
 }
@@ -157,7 +138,7 @@ fn collect_inputs_amount() -> Result<u128, SysError> {
 The `collect_outputs_amount` function is similar, except we load data from outputs.
 
 ``` rust
-fn collect_outputs_amount() -> Result<u128, SysError> {
+fn collect_outputs_amount() -> Result<u128, Error> {
     // With the sum of all input UDT tokens gathered, let's now iterate through
     // output cells to grab the sum of all output UDT tokens.
     let mut outputs_amount: u128 = 0;
@@ -165,87 +146,39 @@ fn collect_outputs_amount() -> Result<u128, SysError> {
 
     // u128 is 16 bytes
     let mut buf = [0u8; UDT_LEN];
-    loop {
-        // check input's lock_hash with script args
-        let len = match syscalls::load_cell_data(&mut buf, 0, i, Source::GroupOutput) {
-            Ok(len) => len,
+    for i in 0.. {
+        let data = match load_cell_data(i, Source::GroupOutput) {
+            Ok(data) => data,
             Err(SysError::IndexOutOfBound) => break,
-            Err(err) => return Err(err),
+            Err(err) => return Err(err.into()),
         };
 
-        if len != UDT_LEN {
-            return Err(SysError::Unknown(4));
+        if data.len() != UDT_LEN {
+            return Err(Error::Encoding);
         }
+        buf.copy_from_slice(&data);
         outputs_amount += u128::from_le_bytes(buf);
-        i += 1;
     }
     Ok(outputs_amount)
 }
 ```
 
-We update the `main` function to check inputs / outputs UDT amount:
+We update the `main` function to check inputs/outputs UDT amount:
 
 ``` rust
-    let inputs_amount = collect_inputs_amount()?;
-    let outputs_amount = collect_outputs_amount()?;
-
-    // return error if inputs amount < outputs amount
-    if inputs_amount < outputs_amount {
-        // return error code
-        return 5;
-    }
-
-    return 0;
-```
-
-### Better error handling
-
-In the previous code, we reuse the `SysError` to represent errors for convenience. Now we define our own errors and return reasonable error code for each error branch.
-
-CKB verification allows an `i8` error code, `0` represents success verification, non-zero represents failure. We add `#[repr(i8)]` on our error, and start error code from `1`.
-
-For convenience, we define `From` trait on SysError.
-
-``` rust
-// Error codes
+/// Error
 #[repr(i8)]
 enum Error {
     IndexOutOfBound = 1,
     ItemMissing,
     LengthNotEnough,
-    Encoding, // data encoding error
-    Amount,   // amount error
+    Encoding,
+    Amount
 }
 
-impl From<SysError> for Error {
-    fn from(err: SysError) -> Self {
-        use SysError::*;
-        match err {
-            IndexOutOfBound => Self::IndexOutOfBound,
-            ItemMissing => Self::ItemMissing,
-            LengthNotEnough(_) => Self::LengthNotEnough,
-            Unknown(err_code) => panic!("unexpected sys error {}", err_code),
-        }
-    }
-}
-```
-
-Now we replace all `SysError` with `Error`.
-
-For convenience, we define `check` function to return a result so we can use `?` operation, and convert errors to error code in the `main` function, the new `check` function and `main` functions defined as below:
-
-``` rust
-fn check() -> Result<(), Error> {
-    // load current script
-    // check verification branch is owner mode or normal mode
-    let script = {
-        let mut buf = [0u8; BUF_LEN];
-        let len = syscalls::load_script(&mut buf, 0)?;
-        Script::new_unchecked(buf[..len].to_vec().into())
-    };
-
-    // unpack the Script#args field
-    let args: Vec<u8> = script.args().unpack();
+fn main() -> Result<(), Error> {
+    let script = load_script()?;
+    let args: Bytes = script.args().unpack();
 
     // return success if owner mode is true
     if check_owner_mode(&args)? {
@@ -261,14 +194,61 @@ fn check() -> Result<(), Error> {
 
     Ok(())
 }
+```
 
-#[no_mangle]
-fn main() -> i8 {
-    match check() {
-        Ok(_) => 0,
-        Err(err) => err as i8,
-    }
+### Use Iterator to query cells
+
+In the previous code, we use `for` loop to iterate inputs and outputs, since iteration over cells is a common pattern in CKB programming, `ckb-std` provides a high-level interface [QueryIter](https://nervosnetwork.github.io/ckb-std/riscv64imac-unknown-none-elf/doc/ckb_std/high_level/struct.QueryIter.html) to handle it.
+
+QueryIter needs two args, the first is a loading function, the seconds is `Source`. This is an example to load all grouped inputs cells data `QueryIter::new(load_cell_data, Source::GroupInput)`.
+
+Rewrite our functions:
+
+``` rust
+fn check_owner_mode(args: &Bytes) -> Result<bool, Error> {
+    // With owner lock script extracted, we will look through each input in the
+    // current transaction to see if any unlocked cell uses owner lock.
+    let is_owner_mode = QueryIter::new(load_cell_lock_hash, Source::Input)
+        .find(|lock_hash| args[..] == lock_hash[..]).is_some();
+    Ok(is_owner_mode)
 }
+
+fn collect_inputs_amount() -> Result<u128, Error> {
+    // let's loop through all input cells containing current UDTs,
+    // and gather the sum of all input tokens.
+    let mut buf = [0u8; UDT_LEN];
+
+    let udt_list = QueryIter::new(load_cell_data, Source::GroupInput)
+        .map(|data|{
+            if data.len() == UDT_LEN {
+                buf.copy_from_slice(&data);
+                // u128 is 16 bytes
+                Ok(u128::from_le_bytes(buf))
+            } else {
+                Err(Error::Encoding)
+            }
+        }).collect::<Result<Vec<_>, Error>>()?;
+    Ok(udt_list.into_iter().sum::<u128>())
+}
+
+fn collect_outputs_amount() -> Result<u128, Error> {
+    // With the sum of all input UDT tokens gathered, let's now iterate through
+    // output cells to grab the sum of all output UDT tokens.
+    let mut buf = [0u8; UDT_LEN];
+
+    let udt_list = QueryIter::new(load_cell_data, Source::GroupOutput)
+        .map(|data|{
+            if data.len() == UDT_LEN {
+                buf.copy_from_slice(&data);
+                // u128 is 16 bytes
+                Ok(u128::from_le_bytes(buf))
+            } else {
+                Err(Error::Encoding)
+            }
+        }).collect::<Result<Vec<_>, Error>>()?;
+    Ok(udt_list.into_iter().sum::<u128>())
+}
+
 ```
 
 ### Build
@@ -282,6 +262,7 @@ In the next series, we will learn how to test and deploy our contract.
 ## References
 
 * [Full code of my-sudt](https://github.com/jjyr/my-sudt)
+* [ckb-std documentation](https://nervosnetwork.github.io/ckb-std/riscv64imac-unknown-none-elf/doc/ckb_std/index.html)
 * [Rust libraries](https://github.com/nervosnetwork/capsule/wiki/Rust-libraries)
 * [C version SUDT](https://github.com/nervosnetwork/ckb-miscellaneous-scripts/blob/master/c/simple_udt.c)
 
