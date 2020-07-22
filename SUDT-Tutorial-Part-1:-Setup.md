@@ -31,14 +31,14 @@ You should be able to start a dev chain and send transactions.
 
 ### Install capsule
 
-Install the capsule `v0.1.1`
+Install the capsule `v0.1.3`
 
-[Download v0.1.1 binary](https://github.com/nervosnetwork/capsule/releases/tag/v0.1.1)
+[Download v0.1.3 binary](https://github.com/nervosnetwork/capsule/releases/tag/v0.1.3)
 
 Or install from source:
 
 ``` sh
-cargo install capsule --git https://github.com/nervosnetwork/capsule.git --tag v0.1.1
+cargo install capsule --git https://github.com/nervosnetwork/capsule.git --tag v0.1.3
 ```
 
 Check environment
