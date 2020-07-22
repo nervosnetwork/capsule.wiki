@@ -25,7 +25,7 @@ Note: The current user must have permission to manage Docker instances. [How to 
 
 ### Setup dev chain
 
-Follow the guide to setup dev chain: https://docs.nervos.org/dev-guide/devchain.html
+Follow the guide to setup dev chain: https://docs.nervos.org/docs/basics/guides/devchain
 
 You should be able to start a dev chain and send transactions.
 
