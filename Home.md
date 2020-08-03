@@ -4,4 +4,4 @@ Welcome to the Capsule Wiki!
 
 - [What is Capsule?](https://github.com/nervosnetwork/capsule/wiki/What-is-Capsule%3F)
 - [Installing Capsule](https://github.com/nervosnetwork/capsule/wiki/Installing-Capsule)
-- [Capsule Tutorial](https://github.com/nervosnetwork/capsule/wiki/SUDT-Tutorial-Part-1:-Setup)
+- [Tutorials](https://github.com/nervosnetwork/capsule/wiki/SUDT-Tutorial-Part-1:-Setup)
