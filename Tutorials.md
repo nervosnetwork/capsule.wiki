@@ -1,0 +1,1 @@
+* [Write a SUDT script by Capsule](https://docs.nervos.org/docs/labs/sudtbycapsule)
