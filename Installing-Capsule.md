@@ -33,13 +33,13 @@ The `capsule` command should then be accessible from the command line.
 
 Capsule should be able to be built on most Linux and MacOS platforms. Below are the platforms which have been officially tested and verified for successful building along with their specific requirements.
 
-- [CentOS 8](#centos-fedora)
-- [Fedora Workstation 32](#centos-fedora)
-- [Debian 10](#debian-ubuntu)
+- [CentOS 8](#centos--fedora)
+- [Fedora Workstation 32](#centos--fedora)
+- [Debian 10](#debian--ubuntu)
 - [MacOS 10.13.1](#macos)
 - [OpenSUSE Leap v15.1](#opensuse)
-- [Ubuntu 18.04](#debian-ubuntu)
-- [Ubuntu 20.04](#debian-ubuntu)
+- [Ubuntu 18.04](#debian--ubuntu)
+- [Ubuntu 20.04](#debian--ubuntu)
 
 #### All Platforms
 - Rust https://rustup.rs/
