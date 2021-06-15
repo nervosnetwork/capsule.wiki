@@ -13,6 +13,7 @@ docker run --rm -it \
 Update `~/.cargo/config` in docker with follow content (for Chinese user)：
 
 ```
+cat > ~/.cargo/config << EOF
 [source.crates-io]
 replace-with = 'sjtu'
 
@@ -31,6 +32,7 @@ registry = "https://mirrors.sjtug.sjtu.edu.cn/git/crates.io-index"
 # rustcc社区
 [source.rustcc]
 registry = "git://crates.rustcc.cn/crates.io-index"
+EOF
 ```
 
 Since we use docker's [volume mount](https://docs.docker.com/storage/volumes/) feature, the changes will be persisted.
