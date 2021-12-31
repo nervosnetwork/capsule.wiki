@@ -32,4 +32,4 @@ If it doesn't work, try googling to find out the host ip address inside docker.
 
 
 ### Option `--host`
-After version [0.7.2](https://github.com/nervosnetwork/capsule/releases/tag/v0.7.2), docker in capsule can work in 'host' mode. You can use '127.0.0.1` directly in docker container. See more in [Use host networking](https://docs.docker.com/network/host/)
+After version 0.7.0, docker in capsule can work in 'host' mode(Linux Only). You can use '127.0.0.1` directly in docker container. See more in [Use host networking](https://docs.docker.com/network/host/)
